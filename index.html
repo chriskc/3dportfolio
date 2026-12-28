@@ -2,12 +2,102 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React + TS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chris Chan</title>
+    <meta name="description" content="Coding my way through AEC." />
+    <meta name="theme-color" content="#F2F0EA" />
+    <meta name="color-scheme" content="only light" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141210'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: only light;
+        --paper: #f2f0ea;
+        --ink: #141210;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--paper);
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino,
+          "Book Antiqua", Georgia, "Times New Roman", serif;
+        font-size: 1.25rem;
+        line-height: 1.5;
+        font-kerning: normal;
+      }
+
+      main {
+        padding: clamp(4rem, 22vh, 14rem) clamp(1.5rem, 9vw, 10rem) 4rem;
+      }
+
+      h1 {
+        margin: 0 0 clamp(2rem, 1.25rem + 2.5vw, 3.5rem);
+        /* Pulls the curve of the C onto the text margin. */
+        text-indent: -0.04em;
+        font-size: clamp(3rem, 1rem + 11vw, 9.5rem);
+        font-weight: 400;
+        line-height: 0.95;
+        letter-spacing: -0.025em;
+      }
+
+      p {
+        max-width: 34rem;
+        margin: 0;
+      }
+
+      p + p {
+        margin-top: 1.5rem;
+      }
+
+      a {
+        /* Inline padding grows the tap target without moving the line. */
+        padding-block: 0.75rem;
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      @media print {
+        main {
+          padding: 0;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <main>
+      <h1>Chris Chan</h1>
+      <p>Coding my way through AEC.</p>
+      <p>
+        New site in progress. Say hello on
+        <a href="https://www.linkedin.com/in/chriskelvinchan">LinkedIn</a>.
+      </p>
+    </main>
   </body>
 </html>
