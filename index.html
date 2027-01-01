@@ -90,7 +90,7 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
       <h1>Hi, I'm Chris.</h1>
       <p class="hello">I'm a New York licensed architect. I taught myself how to code, and now I build software for people who design buildings.</p>
     </div>
-    <div class="band hero" data-art="flip"><canvas role="img" aria-label="Six rows of long bars, each standing or sunk. A turn runs along the rows and every bar changes to its other side."></canvas></div>
+    <div class="band hero" data-art="flip"><canvas role="img" aria-label="Six rows of long bars, each standing or sunk. A slow wave moves each bar up or down a step. A tap turns every bar over."></canvas></div>
     <div class="caption">
       <p>Tap to flip them.</p>
       <button type="button">Pause</button>
@@ -219,7 +219,7 @@ const Art = (() => {
   })]); };
 
   const pieces = {
-    flip: { tap: 'Tap to flip them.', view: [[12, 0, -8, 8, 8], [7, 0, -5, 5, 5]], sunk: 2, flat: true, moves: 'always', cells: flip, lift: 0, room: [{ i: 0, j: 0, v: 3 }, { i: 21, j: 0, v: 3 }, { i: 10, j: 16, v: 0 }, { i: 31, j: 16, v: 0 }], label: 'Six rows of long bars, each standing or sunk. A turn runs along the rows and every bar changes to its other side.' },
+    flip: { tap: 'Tap to flip them.', view: [[12, 0, -8, 8, 8], [7, 0, -5, 5, 5]], sunk: 2, flat: true, moves: 'always', cells: flip, lift: 0, room: [{ i: 0, j: 0, v: 3 }, { i: 21, j: 0, v: 3 }, { i: 10, j: 16, v: 0 }, { i: 31, j: 16, v: 0 }], label: 'Six rows of long bars, each standing or sunk. A slow wave moves each bar up or down a step. A tap turns every bar over.' },
     rail: { view: B, sunk: 2, moves: 'arrive', cells: rail, label: 'One thin level rail across the page with blocks set behind it and in front, one of them sunk.' },
     footing: { view: B, sunk: 3, moves: 'scroll', cells: footing, label: 'Three level blocks and, in front of each, a pit as deep as the block is high.' },
     cutout: { view: B, sunk: 2, moves: 'arrive', cells: cutout, label: 'A slab with two pieces cut out of it, and the two pieces beside it.' },
@@ -229,7 +229,7 @@ const Art = (() => {
 
 /* STAGE. Turns a piece into a picture for the shader: where the blocks stand, how high, how big one pixel is. */
 const Stage = (() => {
-  const N = 32, PAPER = '#F3F3F1', DARK = '#1A1A1A', MID = '#A6A6A6', LIT = '#FFFFFF', FLAT = '#E9E9E6', PALE = '#BFBFBB', FLOOR = '#D6D6D2', DEEP = '#5C5C5C', rooms = new Map();
+  const N = 32, DARK = '#1A1A1A', MID = '#A6A6A6', LIT = '#FFFFFF', FLAT = '#E9E9E6', PALE = '#BFBFBB', FLOOR = '#D6D6D2', DEEP = '#5C5C5C', rooms = new Map();
 
   // The room a piece needs over its whole run, in its own pixels with level ground at 0, so that nothing shifts while it plays.
   function room(piece, small) {
@@ -268,7 +268,6 @@ const Stage = (() => {
     return { w, h, px, heights, uniforms: { uRes: [w, h], uO: [ox, oy], uA: A, uB: B, uTop: top + 1, uGround: ground, uDark: DARK, uMid: MID, uLit: LIT, uFlat: FLAT, uPale: PALE, uFloor: FLOOR, uDeep: DEEP } };
   }
 
-  const clip = (v, most) => Math.max(0, Math.min(v, most));
   const height = ({ heights, uniforms }, i, j) => (i >= 0 && j >= 0 && i < N && j < N ? heights[j * N + i] & 127 : uniforms.uGround);
 
   // The place under a tap: the same walk as the shader's.
@@ -284,25 +283,31 @@ const Stage = (() => {
     return { i, j };
   }
 
-  // With no WebGL the same blocks are drawn as plain shapes, back to front.
-  function shapes(f, c) {
-    const { uO: [ox, oy], uA: [ax, ay], uB: [bx, by], uGround: level } = f.uniforms;
-    const fill = (tone, points) => { c.fillStyle = tone; c.beginPath(); points.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
-    c.clearRect(0, 0, f.w, f.h);
-    for (let j = -1; j < N; j++) for (let i = -1; i < N; i++) {
-      const z = height(f, i, j), front = z - height(f, i, j + 1), side = z - height(f, i + 1, j), at = (a, b, down = 0) => [ox + a * ax + b * bx, oy + a * ay + b * by - z + down];
-      fill(i >= 0 && j >= 0 && f.heights[j * N + i] > 127 ? (z < level ? FLOOR : z > level ? LIT : FLAT) : PAPER, [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
-      if (z > level && f.heights[j * N + i] > 127) { // one pixel of grey along the back and the left of a white top, where the next block is lower
-        if (height(f, i, j - 1) < z) fill(MID, [at(i, j), at(i + 1, j), at(i + 1, j + 1 / by), at(i, j + 1 / by)]);
-        if (height(f, i - 1, j) < z) fill(MID, [at(i, j), at(i + 1 / ax, j), at(i + 1 / ax, j + 1), at(i, j + 1)]);
+  // With no WebGL the same walk runs here, a pixel at a time, so that the picture is the shader's to the last pixel.
+  const ink = new Map(), tone = hex => { if (!ink.has(hex)) ink.set(hex, [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16))); return ink.get(hex); };
+  function paint(f, c) {
+    const u = f.uniforms, [ax, ay] = u.uA, [bx, by] = u.uB, det = ax * by - bx * ay, gi = -bx / det, gj = ax / det, level = u.uGround;
+    const image = c.createImageData(f.w, f.h), data = image.data;
+    for (let y = 0, at = 0; y < f.h; y++) for (let x = 0; x < f.w; x++, at += 4) {
+      const X = x + 0.5 - u.uO[0], Y = y + 0.5 - u.uO[1] + u.uTop;
+      let z = u.uTop, qi = (by * X - bx * Y) / det, qj = (ax * Y - ay * X) / det, i = Math.floor(qi), j = Math.floor(qj), side = false, wall = false, hex = '';
+      for (let n = 0; n < 64; n++) {
+        const own = i >= 0 && j >= 0 && i < N && j < N && f.heights[j * N + i] > 127, h = height(f, i, j);
+        if (wall && h >= z) { hex = z > level ? (side ? u.uDark : u.uMid) : side ? u.uDeep : u.uPale; break; }
+        const si = gi ? (qi - i) / gi : 1e9, sj = (qj - j) / gj, fall = Math.min(si, sj);
+        if (h >= z - fall) {
+          const ei = qi - gi * (z - h) - i, ej = qj - gj * (z - h) - j, edge = h > level && ((ej * by < 1 && height(f, i, j - 1) < h) || (ei * ax < 1 && height(f, i - 1, j) < h));
+          if (own) hex = h < level ? u.uFloor : h > level ? (edge ? u.uMid : u.uLit) : u.uFlat;
+          break;
+        }
+        z -= fall; qi -= gi * fall; qj -= gj * fall; wall = true; side = si <= sj;
+        if (side) { qi = i; i--; } else { qj = j; j--; }
       }
-      // a wall changes its tone where it goes below the ground
-      const split = (drop, high, low, wall) => { const above = clip(z - level, drop); if (above > 0) wall(high, 0, above); if (drop > above) wall(low, above, drop); };
-      split(front, MID, PALE, (tone, from, to) => fill(tone, [at(i, j + 1, from), at(i + 1, j + 1, from), at(i + 1, j + 1, to), at(i, j + 1, to)]));
-      split(side, DARK, DEEP, (tone, from, to) => fill(tone, [at(i + 1, j + 1, from), at(i + 1, j, from), at(i + 1, j, to), at(i + 1, j + 1, to)]));
+      if (hex) { const [r, g, b] = tone(hex); data[at] = r; data[at + 1] = g; data[at + 2] = b; data[at + 3] = 255; }
     }
+    c.putImageData(image, 0, 0);
   }
-  return { frame, grain, pick, shapes, height, N, PAPER };
+  return { frame, grain, pick, paint, height, N };
 })();
 
 /* ENGINE. One hidden WebGL canvas works out every picture and hands it to that picture's own canvas. */
@@ -410,7 +415,7 @@ void main() {
 
   function paint(frame, context) {
     if (!plain) try { Engine.draw(frame, context); return; } catch (error) { plain = true; console.info('Drawn without WebGL:', error.message); }
-    Stage.shapes(frame, context);
+    Stage.paint(frame, context);
   }
 
   function makeBand(wrapper) {
