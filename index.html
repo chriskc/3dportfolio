@@ -36,9 +36,9 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
 .hello { margin-bottom: 32px; }
 .band { position: relative; overflow: hidden; height: calc(0.26 * var(--wide)); } /* the tallest piece, at its largest */
 .band canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.hero { height: calc(0.64 * var(--wide)); }
+.hero { width: 100vw; height: calc(103 * min(3.4px, (100vw - 48px) / 166)); margin-left: calc(50% - 50vw); } /* edge to edge; its art at the banners' pixel size, which is their width by 166, or 298 on a wide page, at most 3px and what rounding to whole screen pixels can add */
 .hero canvas { cursor: pointer; }
-.caption { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-top: 12px; font-size: 16.5px; line-height: 24px; }
+.caption { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-top: 8px; font-size: 16.5px; line-height: 24px; }
 .caption p { flex: 1; }
 .no-js .band, .no-js .caption, .gone { display: none; }
 
@@ -58,7 +58,7 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
   button:hover { text-decoration-thickness: 3px; }
 }
 @media (min-width: 640px) {
-  .hero { height: calc(0.58 * var(--wide)); }
+  .hero { height: calc(162 * min(3.2px, (100vw - 48px) / 298)); }
   .hello, .rows p { max-width: 560px; }
 }
 @media (min-width: 960px) {
@@ -90,9 +90,9 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
       <h1>Hi, I'm Chris.</h1>
       <p class="hello">I'm a New York licensed architect. I taught myself how to code, and now I build software for people who design buildings.</p>
     </div>
-    <div class="band hero" data-art="flip"><canvas role="img" aria-label="Six rows of long bars, each standing or sunk. A slow wave moves each bar up or down a step. A tap turns every bar over."></canvas></div>
+    <div class="band hero" data-art="tide"><canvas role="img" aria-label="A row of planks with a slow wave moving through it, tall and shallow at the top, low and deep at the bottom. A tap sends out a wave of color."></canvas></div>
     <div class="caption">
-      <p>Tap to flip them.</p>
+      <p>Tap to make a wave.</p>
       <button type="button">Pause</button>
     </div>
   </header>
@@ -109,6 +109,10 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
           <p>If it touches a Revit model, its data or its drawings, I can automate it. Hundreds of monthly users at Walter P Moore.</p>
         </li>
         <li>
+          <div class="title">AI workflows</div>
+          <p>Command line and MCP tools that let AI agents work in design software. My own agents on a home server. <a href="https://github.com/birdman093/clippy-ai" target="_blank" rel="noopener">Clippy-AI</a>, a team hackathon project.</p>
+        </li>
+        <li>
           <div class="title">Web dev</div>
           <p>Helped build <a href="https://withlumi.ai" target="_blank" rel="noopener">Lumi</a>, a coaching app for families of neurodivergent kids. React apps that run on live Revit models at Walter P Moore.</p>
         </li>
@@ -116,15 +120,11 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
           <div class="title">Data viz</div>
           <p>Dashboards and live reports at Juno, FXCollaborative and Walter P Moore. Revit models tied to building costs at WeLive.</p>
         </li>
-        <li>
-          <div class="title">AI workflows</div>
-          <p>Command line and MCP tools that let AI agents work in design software. My own agents on a home server. <a href="https://github.com/birdman093/clippy-ai" target="_blank" rel="noopener">Clippy-AI</a>, a team hackathon project.</p>
-        </li>
       </ul>
     </section>
 
     <section class="practice group">
-      <div class="band" data-art="footing"><canvas role="img" aria-label="Three level blocks and, in front of each, a pit as deep as the block is high."></canvas></div>
+      <div class="band" data-art="nest"><canvas role="img" aria-label="A low slab with a pit in it and a block in the pit."></canvas></div>
       <h3>Practice</h3>
       <ul class="rows">
         <li>
@@ -159,72 +159,97 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
 </main>
 
 <script>
-/* ART. Four pieces, each a set of blocks on a grid, seen from the front so that long edges run level.
+/* ART. A few blocks for each group of work, seen from the front so that long edges run level. The top of the page is in tide.js.
    cells(t) gives the blocks at a moment: { i, j, v }, i along, j towards you, v whole steps up from the page or down into it.
-   Flip and the two arrivals run on seconds, Footing on how far the page has scrolled, 0 to 1.
    view: where one step in i goes on the screen, where one in j goes, and one step of height; for a wide page, then for a phone. */
 const Art = (() => {
-  const FPS = 12, LOOP = 12, LENGTH = 4; // Flip comes home after LOOP seconds; an arrival is at rest after LENGTH
+  const FPS = 12, LENGTH = 4; // an arrival is at rest after LENGTH seconds
   const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
   const toward = (a, b, n) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), Math.max(0, n)); // n whole steps from a to b
   const since = (t, t0) => Math.floor((t - t0) * FPS + 1.001); // frames since t0, 1 on the first
   const block = (i, j, long, deep, v) => Array.from({ length: long * deep }, (_, k) => ({ i: i + (k % long), j: j + Math.floor(k / long), v }));
   const put = blocks => { const m = new Map(); for (const [i, j, long, deep, v] of blocks) for (const c of block(i, j, long, deep, v)) m.set(c.j * 32 + c.i, c); return [...m.values()]; }; // later blocks lie over earlier ones
   const path = (t, marks, slow = 1) => marks.reduce((v, [t0, to]) => toward(v, to, Math.ceil(since(t, t0) / slow)), 0); // through marks [second, height], a step a frame
-  const part = (f, f0, f1, v) => Math.sign(v) * Math.ceil(clamp((f - f0) / (f1 - f0)) * Math.abs(v) - 0.001); // scroll: 0 at f0, v at f1
   const from = (t, t0, v) => (t >= t0 - 1e-6 ? v : 0); // all at once, so that a bar made of these grows at a clean end
   const row = (n, each) => Array.from({ length: n }, (_, k) => each(k));
-
-  // Six rows of bars, end to end, with a strip of open ground between the rows. A bar is never taller than a row and its strip are deep,
-  // so nothing hides what stands behind it. Each row starts two places further along than the one behind: that undoes the slant of the view.
-  // Negative lengths are open ground that never moves.
-  // (Two steps at most; the back row, with nothing behind it, may take three.)
-  const ROWS = [[-4, 6, 3, 5, -4], [-2, 3, 6, 3, 2, 4, -2], [5, 2, 4, 3, 6, 2], [-2, 4, 2, 7, 3, 4], [3, 6, 3, 4, 3, -3], [-3, 2, 5, 3, 6, -3]];
-  const BARS = ROWS.flatMap((lengths, row) => { let i = 2 * row; return lengths.map(n => { const b = { i, j: 3 * row, long: Math.abs(n), row, open: n < 0 }; i += b.long; return { ...b, x: b.i + b.long / 2 - 2 * row }; }); }).filter(b => !b.open);
-  const standing = height => BARS.flatMap((b, k) => block(b.i, b.j, b.long, 2, height(b, k)));
-  const away = (b, tap) => Math.hypot(b.x - (tap.i + 0.5 - 2 * Math.floor(tap.j / 3)), 2 * (b.row - Math.floor(tap.j / 3))); // as the eye sees it, in places along
-  const step = t => Math.floor(t * FPS + 0.001) / FPS;
-
-  // Flip: every bar stands up or lies sunk, and has an other side. A tap turns them all over, from your finger outwards.
-  const UP = [3, -2, 2, 2, 2, -2, 2, -1, 2, -2, 2, -1, 1, 2, 2, -1, 2, -1, 2, -2, 2, -1, 1, -1, 2, -1, 2, -1, 2, -2, 2], under = v => (v > 0 ? -Math.ceil(v * 0.6) : 1 - v), most = (b, v) => Math.min(v, b.row ? 2 : 3);
-  // Crossing the ground, a bar lies level for a moment: that leaves an open ring that runs out from your finger.
-  const LEVEL = 2, cross = (v, to, n) => { const k = Math.abs(v); return v * to >= 0 ? toward(v, to, n) : n <= k ? toward(v, 0, n) : toward(0, to, Math.max(0, n - k - LEVEL)); };
-  function flip(t, taps = []) {
-    t = step(t); const at = ((t % LOOP) + LOOP) % LOOP;
-    return standing((b, k) => {
-      const a = most(b, UP[k % UP.length]), z = most(b, under(UP[k % UP.length])), deeper = v => Math.sign(v) * (Math.abs(v) === 1 ? 2 : Math.abs(v) - 1);
-      // By itself: a slanted front crosses all the rows every four seconds. Where it passes, each bar moves by a step and back, and stays up or stays down.
-      const events = [], add = (ago, what) => { const n = Math.floor(ago * FPS + 1.001); if (n > 0) events.push([n, what]); }, front = 0.3 + b.x / 9 + b.row * 0.3;
-      for (const start of [-LOOP, 4 - LOOP, 8 - LOOP, 0, 4, 8]) { add(at - start - front, 1); add(at - start - front - 1.4, 0); }
-      for (const tap of taps) add(t - step(tap.t) - away(b, tap) / 9, 'turn'); // only a tap turns it over, and it stays so until the next
-      // from the first to the last, each as far as it got before the next one: quick taps never make a bar jump
-      let v = a, turned = false, moved = 0;
-      events.sort((p, q) => q[0] - p[0]).forEach(([n, what], m) => {
-        if (what === 'turn') turned = !turned; else moved = what;
-        const to = turned ? z : a; v = cross(v, moved ? deeper(to) : to, n - (events[m + 1]?.[0] ?? 0));
-      });
-      return v;
-    });
-  }
 
   const B = [[9, 0, -7, 7, 7], [5, 0, -4, 4, 4]]; // the banners' view: a block is a little longer than it is deep
   const rail = t => put([
     ...row(27, i => [i, 2, 1, 1, from(t, 0.2 + i * 0.03, 2)]), ...row(9, k => [1 + k, 0, 1, 2, from(t, 0.9 + k * 0.05, 4)]),
     ...row(8, k => [11 + k, 3, 1, 3, from(t, 1.5 + k * 0.06, -2)]), ...row(7, k => [30 - k, 3, 1, 2, from(t, 1.9 + k * 0.07, 3)]),
   ]);
-  const footing = f => put([[0, 10, 3, 0.05], [10, 10, 1, 0.25], [20, 8, 2, 0.45]].flatMap(([i, long, v, f0]) => [[i, 0, long, 2, part(f, f0, f0 + 0.5, v)], [i, 3, long, 3, part(f, f0, f0 + 0.5, -v)]]));
+  const nest = t => put([
+    [0, 0, 28, 6, path(t, [[0.3, 2]])], [2, 1, 16, 4, path(t, [[0.3, 2], [0.9, -1]])], [5, 3, 8, 2, path(t, [[0.3, 2], [0.9, -1], [1.6, 4]])],
+    [20, 1, 6, 2, path(t, [[0.3, 2], [2.1, 5]], 2)],
+  ]);
   const cutout = t => { const slab = path(t, [[0.3, 2]]); return put([[0, 0, 16, 5, slab], ...[[1, 1, 6, 3, 16, 1.4], [8, 1, 7, 2, 15, 1.7]].flatMap(([i, j, long, deep, far, t0]) => {
     const d = clamp(since(t, t0), 0, far), v = path(t, [[0.3, 2], [0.9, 3], [t0 + (far + 1) / FPS, 2]]);
     return [...(d ? [[i, j, long, deep, 0]] : []), [i + d, j, long, deep, v]];
   })]); };
 
   const pieces = {
-    flip: { tap: 'Tap to flip them.', view: [[12, 0, -8, 8, 8], [7, 0, -5, 5, 5]], sunk: 2, flat: true, moves: 'always', cells: flip, lift: 0, room: [{ i: 0, j: 0, v: 3 }, { i: 21, j: 0, v: 3 }, { i: 10, j: 16, v: 0 }, { i: 31, j: 16, v: 0 }], label: 'Six rows of long bars, each standing or sunk. A slow wave moves each bar up or down a step. A tap turns every bar over.' },
+    tide: { look: 'planks', sets: 2, moves: 'always', most: 5, gap: 0.7, label: 'A row of planks with a slow wave moving through it, tall and shallow at the top, low and deep at the bottom. A tap sends out a wave of color.' },
     rail: { view: B, sunk: 2, moves: 'arrive', cells: rail, label: 'One thin level rail across the page with blocks set behind it and in front, one of them sunk.' },
-    footing: { view: B, sunk: 3, moves: 'scroll', cells: footing, label: 'Three level blocks and, in front of each, a pit as deep as the block is high.' },
+    nest: { view: B, sunk: 2, moves: 'arrive', cells: nest, label: 'A low slab with a pit in it and a block in the pit.' },
     cutout: { view: B, sunk: 2, moves: 'arrive', cells: cutout, label: 'A slab with two pieces cut out of it, and the two pieces beside it.' },
   };
-  return { pieces, clamp, FPS, LOOP, LENGTH };
+  return { pieces, clamp, FPS, LENGTH };
+})();
+
+/* TIDE. The top of the page: planks from edge to edge with a slow swell passing through, in the banners' projection: across is level, back is up and to the right.
+   It is worked out a pixel at a time, so it needs no WebGL. Lengths are in the picture's own pixels, seconds are cut to whole frames.
+   at(sizes, now) gives a function: (x, z) to [height, in color or not, plank], x along, z back from the front edge. */
+const Tide = (() => {
+  const FPS = 12, LAP = 10, TAU = 2 * Math.PI; // seconds from crest to crest
+  const LIT = '#FFFFFF', MID = '#A6A6A6', DARK = '#1A1A1A';
+  const INKS = [['#C98C74', '#9E6650'], ['#8FA79B', '#637F72']]; // the two colors taps take turns with: the top, then its front and edges
+  const step = t => Math.floor(t * FPS + 0.001);
+  const ring = (o, now, c) => { // how far behind the front of the nearest ring a plank is, its middle at c, or -1
+    let near = -1; for (const tap of now.taps) { const b = o.run * (now.n - step(tap.t) + 1) - Math.max(0, Math.abs(c - tap.x) - o.long / 2); if (b >= 0 && b < o.lead && (near < 0 || b < near)) near = b; } return near;
+  };
+  const NONE = [0, false, null]; // the page shows
+  const hump = (o, b) => (b < 0 || b > o.lead ? 0 : Math.sin(Math.PI * b / o.lead));
+
+  // Planks side by side, each at the swell's height. The taller a plank stands, the less deep it is, so the front makes the swell's opposite wave. A ring lifts a plank, which draws it in too.
+  const planks = (o, now) => { const seen = new Map(); return (x, z) => {
+    const k = Math.floor(x / o.long);
+    if (!seen.has(k)) { const c = (k + 0.5) * o.long, b = ring(o, now, c), up = 2 * Math.round((o.high * (0.5 + 0.5 * Math.cos(TAU * (c / o.wave - now.lap))) + o.lift * hump(o, b)) / 2);
+      seen.set(k, { front: Math.round(o.draw * up / (o.high + o.lift)), here: [o.slab + up, b >= 0, k] }); }
+    const { front, here } = seen.get(k); return z < front ? NONE : here;
+  }; };
+  const LOOKS = { // for a wide page, then for a phone; tall: the room it needs
+    planks: { at: planks, sizes: [{ deep: 84, draw: 74, slab: 16, high: 52, long: 24, wave: 408, lift: 6, run: 9, lead: 84, tall: 162 }, { deep: 52, draw: 46, slab: 11, high: 32, long: 14, wave: 196, lift: 4, run: 5, lead: 48, tall: 103 }] },
+  };
+  const rgb = new Map(), tone = hex => { if (!rgb.has(hex)) rgb.set(hex, [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16))); return rgb.get(hex); };
+
+  // w, h: the picture's size. Draws from the back to the front, each place its top and then the faces it shows.
+  function draw(look, small, w, h, t, taps) {
+    const o = LOOKS[look].sizes[small], n = step(t), at = LOOKS[look].at(o, { n, lap: n / FPS / LAP, taps }), { deep } = o, data = new Uint8ClampedArray(4 * w * h);
+    const ink = taps.length ? INKS[taps[0].set] : [], M = w + deep + 2, cells = new Array(M * (deep + 2)).fill(NONE); // the page gives every ring the last tap's color
+    for (let z = 0; z < deep; z++) for (let k = Math.max(0, deep - 2 - z); k < M - z; k++) cells[(z + 1) * M + k] = at(k - deep, z);
+    const dot = (x, y, hex) => { if (y < 0 || y >= h) return; const [a, b, c] = tone(hex), k = 4 * (y * w + x); data[k] = a; data[k + 1] = b; data[k + 2] = c; data[k + 3] = 255; };
+    for (let z = deep - 1; z >= 0; z--) for (let X = 0; X < w; X++) {
+      const k = (z + 1) * M + X - z + deep, [v, on, id] = cells[k], front = cells[k - M][0], [left,, leftId] = cells[k - 1], back = cells[k + M][0], y = h - 3 - z, top = on ? ink[0] : LIT, face = on ? ink[1] : MID;
+      if (v) dot(X, y - v, Math.min(back, left) < v || (left === v && id !== leftId) ? face : top); // one pixel of edge along the back and the left of a top
+      if (front < v) { // its front, with one dark pixel down the left, unless its neighbor's side already shows there
+        const hex = id !== leftId && !cells[k - 1 - M][0] ? DARK : face; for (let r = v - 1; r >= 0; r--) dot(X, y - r, hex);
+      }
+      for (let r = left - 1; r >= v; r--) dot(X, y - r - 1, DARK); // the side of its taller neighbor
+    }
+    return data;
+  }
+  const small = W => (W < 640 ? 1 : 0);
+  // As many screen pixels to one of the picture's as fit, up to three to one.
+  const grain = (look, W, H, screen) => Math.max(1, Math.min(Math.round(3 * screen), Math.floor(H * screen / LOOKS[look].sizes[small(W)].tall + 0.001)));
+  const frame = (look, W, H, t, taps, n, screen) => { const px = Math.min(n / screen, H / LOOKS[look].sizes[small(W)].tall), w = Math.ceil(W / px - 0.001), h = Math.floor(H / px + 0.001); return { w, h, px, small: small(W), data: draw(look, small(W), w, h, t, taps) }; };
+  // Where on the planks a tap lands: the front-most place drawn at that point or above it.
+  const pick = (look, x, y, t, taps, f) => {
+    const o = LOOKS[look].sizes[f.small], n = step(t), at = LOOKS[look].at(o, { n, lap: n / FPS / LAP, taps }), X = Math.floor(x / f.px), Y = Math.floor(y / f.px); let z = 0;
+    while (z < o.deep - 1 && f.h - 3 - z - at(X - z, z)[0] > Y) z++;
+    return { x: X - z, z };
+  };
+  const gone = (look, tap, f) => { const o = LOOKS[look].sizes[f.small]; return ((Math.max(tap.x + o.deep, f.w - tap.x) + o.lead) / o.run + 1) / FPS; }; // seconds until its ring has left the picture
+  return { LOOKS, grain, frame, pick, gone };
 })();
 
 /* STAGE. Turns a piece into a picture for the shader: where the blocks stand, how high, how big one pixel is. */
@@ -235,13 +260,11 @@ const Stage = (() => {
   function room(piece, small) {
     const key = piece.label + small;
     if (!rooms.has(key)) {
-      const [ax, ay, bx, by, unit] = piece.view[small], loop = piece.moves === 'always';
-      const moments = loop ? Array.from({ length: Art.LOOP * Art.FPS }, (_, k) => k / Art.FPS) : [0.25, 0.5, 0.75, 1, 99];
+      const [ax, ay, bx, by, unit] = piece.view[small];
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      const lift = piece.lift ?? +loop; // how far a tap can raise it; piece.room: cells it can reach under taps
-      for (const { i, j, v } of moments.flatMap(t => piece.cells(t)).concat(piece.room || [])) for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) {
+      for (const { i, j, v } of [0.25, 0.5, 0.75, 1, 99].flatMap(t => piece.cells(t))) for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) {
         const x = a * ax + b * bx, y = a * ay + b * by;
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y - Math.max(0, (v + lift) * unit)); y1 = Math.max(y1, y); // a tap can lift Turn by one more
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y - Math.max(0, v * unit)); y1 = Math.max(y1, y);
       }
       rooms.set(key, { A: [ax, ay], B: [bx, by], unit, x0, x1, y0, y1 });
     }
@@ -251,6 +274,7 @@ const Stage = (() => {
 
   // How many screen pixels make one pixel of the piece: as many as fit, up to three to one. The page uses the smallest of the four for all.
   function grain(piece, W, H, screen) {
+    if (piece.look) return Tide.grain(piece.look, W, H, screen);
     const { x0, x1, y0, y1 } = room(piece, small(W));
     let n = Math.max(1, Math.round(3 * screen));
     while (n > 1 && ((x1 - x0) * n > W * screen + 0.01 || (y1 - y0 + 2) * n > H * screen + 0.01)) n--;
@@ -259,33 +283,21 @@ const Stage = (() => {
 
   // W, H: the picture's box. n: from grain. screen: the screen's pixels in one CSS pixel.
   function frame(piece, W, H, t, taps, n, screen) {
-    const { A, B, unit, x0, x1, y0, y1 } = room(piece, small(W)), middle = piece.moves === 'always';
+    if (piece.look) return Tide.frame(piece.look, W, H, t, taps, n, screen);
+    const { A, B, unit, x0, x1, y0, y1 } = room(piece, small(W));
     const px = Math.min(n / screen, W / (x1 - x0)), w = Math.floor(W / px + 0.001), h = Math.floor(H / px + 0.001), ground = piece.sunk * unit;
-    const ox = (middle ? Math.max(0, Math.floor((w - x1 + x0) / 2)) : 0) - x0 + 0.01, oy = (middle ? Math.floor((h - y1 + y0) / 2) - y0 : h - 1 - y1) + ground + 0.013;
     const heights = new Uint8Array(N * N).fill(ground); let top = ground;
-    // 128 more marks a block that shows its own top; at ground level only pieces with flat: true do
-    for (const { i, j, v } of piece.cells(t, taps)) { const z = ground + v * unit; top = Math.max(top, z); heights[j * N + i] = z + (v || piece.flat ? 128 : 0); }
-    return { w, h, px, heights, uniforms: { uRes: [w, h], uO: [ox, oy], uA: A, uB: B, uTop: top + 1, uGround: ground, uDark: DARK, uMid: MID, uLit: LIT, uFlat: FLAT, uPale: PALE, uFloor: FLOOR, uDeep: DEEP } };
+    // 128 more marks a block that shows its own top
+    for (const { i, j, v } of piece.cells(t)) { const z = ground + v * unit; top = Math.max(top, z); heights[j * N + i] = z + (v ? 128 : 0); }
+    return { w, h, px, heights, uniforms: { uRes: [w, h], uO: [0.01 - x0, h - 1 - y1 + ground + 0.013], uA: A, uB: B, uTop: top + 1, uGround: ground, uDark: DARK, uMid: MID, uLit: LIT, uFlat: FLAT, uPale: PALE, uFloor: FLOOR, uDeep: DEEP } };
   }
 
   const height = ({ heights, uniforms }, i, j) => (i >= 0 && j >= 0 && i < N && j < N ? heights[j * N + i] & 127 : uniforms.uGround);
 
-  // The place under a tap: the same walk as the shader's.
-  function pick(x, y, f) {
-    const { uO, uA: [a, b], uB: [c, d], uTop } = f.uniforms, det = a * d - c * b, gi = -c / det, gj = a / det, X = x / f.px - uO[0], Y = y / f.px - uO[1];
-    let z = uTop, qi = (d * X - c * (Y + z)) / det, qj = (a * (Y + z) - b * X) / det, i = Math.floor(qi), j = Math.floor(qj);
-    for (let n = 0; n < 64; n++) {
-      const si = gi ? (qi - i) / gi : 1e9, sj = (qj - j) / gj, step = Math.min(si, sj);
-      if (height(f, i, j) >= z - step) break;
-      z -= step; qi -= gi * step; qj -= gj * step;
-      if (si <= sj) { qi = i; i--; } else { qj = j; j--; }
-    }
-    return { i, j };
-  }
-
   // With no WebGL the same walk runs here, a pixel at a time, so that the picture is the shader's to the last pixel.
   const ink = new Map(), tone = hex => { if (!ink.has(hex)) ink.set(hex, [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16))); return ink.get(hex); };
   function paint(f, c) {
+    if (f.data) { const image = c.createImageData(f.w, f.h); image.data.set(f.data); c.putImageData(image, 0, 0); return; }
     const u = f.uniforms, [ax, ay] = u.uA, [bx, by] = u.uB, det = ax * by - bx * ay, gi = -bx / det, gj = ax / det, level = u.uGround;
     const image = c.createImageData(f.w, f.h), data = image.data;
     for (let y = 0, at = 0; y < f.h; y++) for (let x = 0; x < f.w; x++, at += 4) {
@@ -307,7 +319,7 @@ const Stage = (() => {
     }
     c.putImageData(image, 0, 0);
   }
-  return { frame, grain, pick, paint, height, N };
+  return { frame, grain, paint };
 })();
 
 /* ENGINE. One hidden WebGL canvas works out every picture and hands it to that picture's own canvas. */
@@ -404,29 +416,28 @@ void main() {
 }
 `;
 
-/* PAGE. Four pictures, one clock, one button. The shader draws; this decides when.
+/* PAGE. Four pictures, one clock, one button. The shader draws the banners and tide.js the top; this decides when.
    Until the last line but a few the page is words only, so if anything here fails the words still stand. */
 (() => {
   const root = document.documentElement, caption = document.querySelector('.caption p'), button = document.querySelector('.caption button');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const { clamp, FPS, LENGTH } = Art, GAP = 1000 / FPS - 4, WAVE = 5, MOST = 200; // a tap is done after WAVE seconds
+  const { FPS, LENGTH } = Art, GAP = 1000 / FPS - 4;
   let bands = [], playing = !calm.matches, raf = 0, last = 0, plain = false, grain = 1;
   const screen = () => devicePixelRatio || 1;
 
   function paint(frame, context) {
-    if (!plain) try { Engine.draw(frame, context); return; } catch (error) { plain = true; console.info('Drawn without WebGL:', error.message); }
+    if (!plain && !frame.data) try { Engine.draw(frame, context); return; } catch (error) { plain = true; console.info('Drawn without WebGL:', error.message); }
     Stage.paint(frame, context);
   }
 
   function makeBand(wrapper) {
     const piece = Art.pieces[wrapper.dataset.art], { moves } = piece, canvas = wrapper.querySelector('canvas'), context = canvas.getContext('2d');
     const still = moves === 'always' ? 0 : LENGTH; // the moment shown when nothing moves
-    let stage = moves === 'arrive' ? 'waiting' : 'open', t = stage === 'waiting' && playing ? 0 : still;
-    let scroll = playing ? 0 : 1, aim = 1, taps = [], inView = false, halfway = false, met = false, W = 0, H = 0, size = '';
+    let stage = moves === 'arrive' ? 'waiting' : 'open', t = stage === 'waiting' && playing ? 0 : still, taps = [], count = 0, inView = false, halfway = false, W = 0, H = 0, size = '', shown;
 
-    const frame = () => Stage.frame(piece, W, H, moves === 'scroll' ? scroll : t, taps, grain, screen());
-    const draw = () => { if (W && H) paint(frame(), context); };
-    function measure() { W = wrapper.clientWidth; H = wrapper.clientHeight; return W && H ? Stage.grain(piece, W, H, screen()) : Infinity; }
+    const frame = () => Stage.frame(piece, W, H, t, taps, grain, screen());
+    const draw = () => { if (W && H) paint(shown = frame(), context); };
+    function measure() { W = wrapper.clientWidth; H = wrapper.getBoundingClientRect().height; return W && H ? Stage.grain(piece, W, H, screen()) : Infinity; }
     function layout() {
       const next = [W, H, grain, screen()].join();
       if (next === size || !W || !H) return;
@@ -436,44 +447,36 @@ void main() {
       canvas.style.width = w * px + 'px'; canvas.style.height = h * px + 'px';
       draw();
     }
-    const busy = () => inView && (moves === 'always' || stage === 'moving' || (moves === 'scroll' && Math.abs(aim - scroll) > 0.001));
+    const busy = () => inView && (moves === 'always' || stage === 'moving');
     function advance(dt) {
-      if (moves === 'scroll') scroll += clamp(aim - scroll, -dt * 2 / 3, dt * 2 / 3);
-      else t += dt;
+      t += dt;
       if (stage === 'moving' && t >= LENGTH) { t = still; stage = 'done'; }
-      if (taps.length > 1 && t - taps[taps.length - 1].t >= WAVE) taps = taps.length % 2 ? taps.slice(-1) : []; // two taps undo each other
+      taps = taps.filter(tap => t - tap.t < Tide.gone(piece.look, tap, shown));
       draw();
-    }
-    // The footings are as long as the page has carried them: none at the foot of the window, whole from its middle on.
-    function follow() {
-      if (moves !== 'scroll' || !inView || !playing) return;
-      const { top, height } = wrapper.getBoundingClientRect();
-      aim = root.scrollHeight > innerHeight + 1 ? clamp(2 * (innerHeight - top) / (innerHeight + height)) : 1;
     }
     const begin = () => { if (stage === 'waiting' && playing && halfway) stage = 'moving'; };
 
     new IntersectionObserver(entries => {
-      const { isIntersecting, boundingClientRect: box, intersectionRect: part } = entries[entries.length - 1], first = isIntersecting && !met;
-      inView = isIntersecting; met = met || inView; halfway = part.height >= Math.min(box.height, innerHeight) / 2;
-      follow();
-      if (first && playing && moves === 'scroll') { scroll = aim; draw(); } // start where the page is
+      const { isIntersecting, boundingClientRect: box, intersectionRect: part } = entries[entries.length - 1];
+      inView = isIntersecting; halfway = part.height >= Math.min(box.height, innerHeight) / 2;
       begin(); run();
     }, { threshold: Array.from({ length: 21 }, (_, k) => k / 20) }).observe(wrapper);
 
     canvas.addEventListener('click', event => {
       if (!playing) return;
       if (moves === 'always') {
+        if (taps.length >= piece.most || (taps.length && t - taps[taps.length - 1].t < piece.gap)) return;
         const box = canvas.getBoundingClientRect();
-        taps = [...taps.slice(taps.length < MOST ? 0 : 2), { ...Stage.pick(event.clientX - box.left, event.clientY - box.top, frame()), t }]; // the oldest two undo each other
-      } else if (moves === 'arrive') { t = 0; stage = 'moving'; draw(); } else { scroll = 0; draw(); }
+        const set = count++ % piece.sets;
+        taps = [...taps, { ...Tide.pick(piece.look, event.clientX - box.left, event.clientY - box.top, t, taps, shown), t }].map(tap => ({ ...tap, set })); // one color at a time
+      } else { t = 0; stage = 'moving'; draw(); }
       run();
     });
     return {
-      wrapper, measure, layout, busy, advance, follow,
+      wrapper, measure, layout, busy, advance,
       forget() { size = ''; },
       // Paused, every picture shows how it ends. One that nobody has seen still plays after Play.
       setPlaying() {
-        if (moves === 'scroll') { if (playing) follow(); else if (scroll !== (aim = 1)) { scroll = 1; draw(); } return; }
         if (stage === 'open' || stage === 'done') return;
         if (stage === 'moving' && !playing) stage = 'done';
         const now = stage === 'waiting' && playing ? 0 : stage === 'moving' ? t : still;
@@ -486,7 +489,7 @@ void main() {
   // If one picture breaks it goes, and the rest stays. Without the first there is nothing to tap or pause, so all go.
   function drop(wrapper, error) {
     console.error(error);
-    if (wrapper.dataset.art === 'flip') root.classList.add('no-js'); else wrapper.classList.add('gone');
+    if (wrapper.dataset.art === 'tide') root.classList.add('no-js'); else wrapper.classList.add('gone');
     bands = root.classList.contains('no-js') ? [] : bands.filter(band => band.wrapper !== wrapper);
   }
   const each = step => bands.forEach(band => { try { step(band); } catch (error) { drop(band.wrapper, error); } });
@@ -500,7 +503,7 @@ void main() {
     raf = 0;
     if (!last) last = now;
     const gone = now - last;
-    if (gone >= GAP) { last = now; each(band => { if (band.busy()) band.advance(Math.min(gone, 150) / 1000); }); }
+    if (gone >= GAP) { last = now; const dt = Math.max(1, Math.round(Math.min(gone, 250) * FPS / 1000)) / FPS; each(band => { if (band.busy()) band.advance(dt); }); }
     run();
   }
   function setPlaying(on) {
@@ -515,7 +518,6 @@ void main() {
     grain = Infinity;
     each(band => { grain = Math.min(grain, band.measure()); });
     if (grain < Infinity) each(band => band.layout());
-    each(band => band.follow());
     run();
   }
 
@@ -525,7 +527,6 @@ void main() {
   button.addEventListener('click', () => setPlaying(!playing));
   calm.addEventListener('change', () => setPlaying(!calm.matches));
   document.addEventListener('visibilitychange', run);
-  addEventListener('scroll', () => { each(band => band.follow()); run(); }, { passive: true });
   addEventListener('resize', size);
   if (typeof ResizeObserver !== 'undefined') { const watch = new ResizeObserver(size); wrappers.forEach(wrapper => watch.observe(wrapper)); }
   (function sharp() { matchMedia(`(resolution: ${screen()}dppx)`).addEventListener('change', () => { size(); sharp(); }, { once: true }); })(); // moved to another screen
