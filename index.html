@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chris Chan</title>
-<meta name="description" content="Coding my way through AEC.">
+<title>Chris Chan, software for people who design buildings</title>
+<meta name="description" content="I&#x27;m a New York licensed architect. I build software for people who design buildings.">
+<link rel="canonical" href="https://www.chrischan.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.chrischan.xyz/">
+<meta property="og:title" content="Chris Chan, software for people who design buildings">
+<meta property="og:description" content="I&#x27;m a New York licensed architect. I build software for people who design buildings.">
+<meta property="og:image" content="https://www.chrischan.xyz/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A row of planks with a slow wave moving through it.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F3F3F1">
 <meta name="color-scheme" content="only light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%23F3F3F1'%20d='M0%200h32v32H0z'/%3E%3Cpath%20fill='%23A6A6A6'%20d='M2%2014h18v10H2z'/%3E%3Cpath%20fill='%231A1A1A'%20d='M20%2014l10-8v10l-10%208z'/%3E%3C/svg%3E">
@@ -110,7 +120,7 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
         </li>
         <li>
           <div class="title">AI workflows</div>
-          <p>Command line and MCP tools that let AI agents work in design software. My own agents on a home server. <a href="https://github.com/birdman093/clippy-ai" target="_blank" rel="noopener">Clippy-AI</a>, a team hackathon project.</p>
+          <p>Command line and MCP tools that let AI agents work in design software. My own agents on a home server. <a href="https://github.com/birdman093/clippy-ai" target="_blank" rel="noopener">Clippy-AI</a>, an honorable mention at AEC Tech 2023.</p>
         </li>
         <li>
           <div class="title">Web dev</div>
@@ -145,15 +155,15 @@ h1 { padding-top: 40px; margin-bottom: 20px; }
     <section class="fabrication group">
       <div class="band" data-art="cutout"><canvas role="img" aria-label="A slab with two pieces cut out of it, and the two pieces beside it."></canvas></div>
       <h3>Fabrication</h3>
-      <p>Made with Carnegie Mellon's Urban Design Build Studio: <a href="https://cmu-soa-archive.squarespace.com/udbs/refab" target="_blank" rel="noopener">RE_FAB</a> (a mobile fabrication lab), PROJECT RE_ (a reuse workshop) and <a href="https://cmu-soa-archive.squarespace.com/udbs/bydemo" target="_blank" rel="noopener">By Demonstration</a> (an exhibit at the 2013 Hong Kong biennale).</p>
+      <p>Made with Carnegie Mellon's Urban Design Build Studio: <a href="https://cmu-soa-archive.squarespace.com/udbs/refab" target="_blank" rel="noopener">RE_FAB</a> (a mobile fabrication lab), <a href="https://cmu-soa-archive.squarespace.com/udbs/projectre" target="_blank" rel="noopener">PROJECT RE_</a> (a reuse workshop) and <a href="https://cmu-soa-archive.squarespace.com/udbs/bydemo" target="_blank" rel="noopener">By Demonstration</a> (an exhibit at the 2013 Hong Kong biennale).</p>
     </section>
   </section>
 
   <section class="contact group">
     <h2>Contact</h2>
     <div>
-      <p>Say hello on <a href="https://www.linkedin.com/in/chriskelvinchan" target="_blank" rel="noopener">LinkedIn</a></p>
-      <p>Set in Departure Mono and IBM Plex Mono. The art is <a href="https://github.com/chriskc/3dportfolio" target="_blank" rel="noopener">drawn in code</a>.</p>
+      <p>Working on software for buildings? Say hello on <a href="https://www.linkedin.com/in/chriskelvinchan" target="_blank" rel="noopener">LinkedIn</a>.</p>
+      <p>Set in Departure Mono and IBM Plex Mono. The art is drawn in code.</p>
     </div>
   </section>
 </main>
@@ -242,6 +252,8 @@ const Tide = (() => {
   // As many screen pixels to one of the picture's as fit, up to three to one.
   const grain = (look, W, H, screen) => Math.max(1, Math.min(Math.round(3 * screen), Math.floor(H * screen / LOOKS[look].sizes[small(W)].tall + 0.001)));
   const frame = (look, W, H, t, taps, n, screen) => { const px = Math.min(n / screen, H / LOOKS[look].sizes[small(W)].tall), w = Math.ceil(W / px - 0.001), h = Math.floor(H / px + 0.001); return { w, h, px, small: small(W), data: draw(look, small(W), w, h, t, taps) }; };
+  // The most height the picture needs at that pixel size: the planks and the blank above them that a whole-number screen gives.
+  const room = (look, W, n, screen) => LOOKS[look].sizes[small(W)].tall * (n / screen + (small(W) ? 0.4 : 0.2));
   // Where on the planks a tap lands: the front-most place drawn at that point or above it.
   const pick = (look, x, y, t, taps, f) => {
     const o = LOOKS[look].sizes[f.small], n = step(t), at = LOOKS[look].at(o, { n, lap: n / FPS / LAP, taps }), X = Math.floor(x / f.px), Y = Math.floor(y / f.px); let z = 0;
@@ -249,7 +261,7 @@ const Tide = (() => {
     return { x: X - z, z };
   };
   const gone = (look, tap, f) => { const o = LOOKS[look].sizes[f.small]; return ((Math.max(tap.x + o.deep, f.w - tap.x) + o.lead) / o.run + 1) / FPS; }; // seconds until its ring has left the picture
-  return { LOOKS, grain, frame, pick, gone };
+  return { LOOKS, grain, room, frame, pick, gone };
 })();
 
 /* STAGE. Turns a piece into a picture for the shader: where the blocks stand, how high, how big one pixel is. */
@@ -437,8 +449,9 @@ void main() {
 
     const frame = () => Stage.frame(piece, W, H, t, taps, grain, screen());
     const draw = () => { if (W && H) paint(shown = frame(), context); };
-    function measure() { W = wrapper.clientWidth; H = wrapper.getBoundingClientRect().height; return W && H ? Stage.grain(piece, W, H, screen()) : Infinity; }
+    function measure() { if (piece.look) wrapper.style.height = ''; W = wrapper.clientWidth; H = wrapper.getBoundingClientRect().height; return W && H ? Stage.grain(piece, W, H, screen()) : Infinity; }
     function layout() {
+      if (piece.look && W && H) { const most = Tide.room(piece.look, W, grain, screen()); if (most < H) wrapper.style.height = (H = most) + 'px'; } // the pixel size is set; no blank left over above the planks
       const next = [W, H, grain, screen()].join();
       if (next === size || !W || !H) return;
       size = next;
